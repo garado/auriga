@@ -105,6 +105,14 @@
       sops.secrets."navidrome/user".owner = "vessel";
       sops.secrets."navidrome/pass".owner = "vessel";
 
+      programs.ssh.extraConfig = ''
+        Host hellene-backup
+        HostName hellene
+        User restic-backup
+        IdentityFile /root/.ssh/hellene-backup
+        StrictHostKeyChecking accept-new
+      '';
+
       services.nightlyBackup = {
         enable = true;
         jobs = {
@@ -117,6 +125,16 @@
             passwordFile = "/run/secrets/restic/pass";
             environmentFile = "/run/secrets/b2_env";
             onCalendar = "03:00";
+          };
+
+          daily-hellene = {
+            repository = "sftp:hellene-backup:/gethsemane";
+            paths = [
+              "/srv/vault/"
+              "/var/lib/immich"
+            ];
+            passwordFile = "/run/secrets/restic/pass";
+            onCalendar = "04:00";
           };
 
           daily-local = {
