@@ -26,7 +26,7 @@ diff --git a/ui/src/common/RatingField.jsx b/ui/src/common/RatingField.jsx
 index f92b0d9..46845f5 100644
 --- a/ui/src/common/RatingField.jsx
 +++ b/ui/src/common/RatingField.jsx
-@@ -1,17 +1,19 @@
+@@ -1,19 +1,21 @@
 -import React, { useCallback } from 'react'
 +import React, { useCallback, useState } from 'react'
  import PropTypes from 'prop-types'
@@ -36,8 +36,10 @@ index f92b0d9..46845f5 100644
 -import StarBorderIcon from '@material-ui/icons/StarBorder'
  import clsx from 'clsx'
  import { useRating } from './useRating'
+ import { useDateLocale } from '../i18n/useDateLocale'
+ import { formatDateTime } from '../utils/formatters'
  import { useRecordContext } from 'react-admin'
- 
+
 +const MIN_RATING = 0
 +const MAX_RATING = 100
 +
@@ -49,7 +51,7 @@ index f92b0d9..46845f5 100644
    },
    show: {
      visibility: 'visible !important',
-@@ -19,54 +21,88 @@ const useStyles = makeStyles({
+@@ -21,55 +23,89 @@ const useStyles = makeStyles({
    hide: {
      visibility: 'hidden',
    },
@@ -63,7 +65,7 @@ index f92b0d9..46845f5 100644
 +    padding: 0,
 +  },
  })
- 
+
 -export const RatingField = ({
 -  resource,
 -  visible,
@@ -81,14 +83,15 @@ index f92b0d9..46845f5 100644
 -  const classes = useStyles({ color, visible })
 +  const disabled = !!record?.missing
 +  const classes = useStyles({ color, visible, disabled })
+   const locale = useDateLocale()
 +  const [editing, setEditing] = useState(false)
 +  const [draft, setDraft] = useState(rating)
- 
+
 -  const stopPropagation = (e) => {
 -    e.stopPropagation()
 -  }
 +  const stopPropagation = (e) => e.stopPropagation()
- 
+
 -  const handleRating = useCallback(
 -    (e, val) => {
 -      const targetId = record.mediaFileId || record.id
@@ -103,7 +106,7 @@ index f92b0d9..46845f5 100644
 -    [rate, record.mediaFileId, record.id],
 +    [disabled, rating],
    )
- 
+
 +  const commit = useCallback(() => {
 +    setEditing(false)
 +    const targetId = record.mediaFileId || record.id
@@ -143,7 +146,7 @@ index f92b0d9..46845f5 100644
 +      onClick={startEditing}
        title={
          isDateSet(record.ratedAt)
-           ? new Date(record.ratedAt).toLocaleString()
+           ? formatDateTime(record.ratedAt, locale)
            : undefined
        }
 +      className={clsx(
@@ -169,13 +172,13 @@ index f92b0d9..46845f5 100644
      </span>
    )
  }
-@@ -74,11 +110,9 @@ RatingField.propTypes = {
+@@ -77,11 +113,9 @@ RatingField.propTypes = {
    resource: PropTypes.string.isRequired,
    record: PropTypes.object,
    visible: PropTypes.bool,
 -  size: PropTypes.string,
  }
- 
+
  RatingField.defaultProps = {
    visible: true,
 -  size: 'small',
@@ -306,3 +309,4 @@ index 0000000..8628b61
 +    expect(subsonic.setRating).not.toHaveBeenCalled()
 +  })
 +})
+
