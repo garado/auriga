@@ -151,6 +151,9 @@
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;
 
+      # QEMU-emulate aarch64 to cross-build (used for hellene's initial sd-image)
+      boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
       # avoid conflicting/duplicate AMD audio codec drivers
       boot.blacklistedKernelModules = [
         "snd_pci_ps"
