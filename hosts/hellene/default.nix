@@ -27,7 +27,7 @@
     ])
     ++ [
       (
-        { lib, ... }:
+        { lib, pkgs, ... }:
         {
           networking.hostName = "hellene";
 
@@ -45,17 +45,44 @@
             programs.home-manager.enable = true;
           };
 
+          programs.zsh.shellAliases.rebuild = lib.mkForce "sudo nixos-rebuild switch --flake .#$(hostname) --accept-flake-config";
+
           sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
           services.tailscale.useRoutingFeatures = "client";
+
+          fileSystems."/mnt/hyperion" = {
+            device = "/dev/disk/by-uuid/23726704-bf3d-4b60-8886-ba476d1abb71";
+            fsType = "ext4";
+            options = [ "nofail" ];
+          };
 
           users.users.alexis = {
             isNormalUser = true;
             extraGroups = [ "wheel" ];
-            initialPassword = "changeme"; # TODO swap for hashedPasswordFile (sops secret)
             openssh.authorizedKeys.keys = [
               "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID/4n/byj0IRfnq190h8lUK7CA6clNehtLHMw0jNhZGJ alexis@astarion"
             ];
           };
+
+          users.groups.restic-backup = { };
+          users.users.restic-backup = {
+            isSystemUser = true;
+            group = "restic-backup";
+            shell = "${pkgs.shadow}/bin/nologin";
+            openssh.authorizedKeys.keys = [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMGMZo6vG+hKCP8og4+zTMbkApAu8MOpwWJW7o55dvwQ root@gethsemane"
+            ];
+          };
+
+          # make restic-backup user only able to access /mnt/hyperion/
+          services.openssh.extraConfig = ''
+            Match User restic-backup
+              ChrootDirectory /mnt/hyperion
+              ForceCommand internal-sftp
+              PermitTTY no
+              AllowTcpForwarding no
+              X11Forwarding no
+          '';
 
           system.stateVersion = "26.05";
         }
