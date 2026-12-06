@@ -2,6 +2,7 @@
 # █░▀░█ █▄▀ █░▀█ ▄█
 
 # Local network hostname resolution + service discovery.
+# This lets you talk to a device over LAN, e.g. `ping gethsemane.local` or `ssh user@gethsemane.local`.
 
 {
   flake.modules.nixos.mdns = {
