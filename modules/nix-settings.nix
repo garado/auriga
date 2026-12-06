@@ -10,9 +10,10 @@
       ];
       auto-optimise-store = true;
 
-      # allow remote builds
+      # allow remote builds + allow using extra download caches
       trusted-users = [
         "root"
+        "alexis"
         "vessel"
       ];
     };
