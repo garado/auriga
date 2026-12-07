@@ -3,13 +3,7 @@
 
 ## Raspberry Pi 4B (Hellene)
 
-This outlines my process for setting up `hellene`, a Raspberry Pi 4B that does offsite backups.
-
-It covers:
-- Initial provisioning of NixOS
-- Setting up Tailscale access
-
-### Initial provisioning
+This outlines my process for provisioning `hellene`, a Raspberry Pi 4B that does offsite backups, with a barebones baseline NixOS install.
 
 > *References: [1](https://www.reddit.com/r/NixOS/comments/zezq4m/building_arm_packages_on_a_x86_machine_is/)*
 
@@ -21,11 +15,11 @@ Prerequisites:
 
 1. **From the build machine, define a simple initial config** that allows logging in.
 
-For Hellene's initial config, I set up ethernet+mdns and baked the build machine's pubkey into the image, so I could just.
+For Hellene's initial config, I set up ethernet+mdns and baked the build machine's pubkey into the image, so I could just plug it into ethernet and `ssh alexis@hellene.local`.
 
-Git hash for initial config: TODO
+Original config: [74da9ac53f8b7c03ea49931496ade11dce97f44c](https://github.com/garado/auriga/blob/74da9ac53f8b7c03ea49931496ade11dce97f44c/hosts/hellene/default.nix)
 
-2. **From the build machine, cross-build the file for a Raspberry Pi 4B.**
+2. **From the build machine, cross-build the image for the Raspberry Pi.**
 
 `nix build .#nixosConfigurations.hellene.config.system.build.sdImage --accept-flake-config`
 
@@ -54,7 +48,7 @@ nvme0n1     259:0    0 931.5G  0 disk
                                       /
 ```
 
-Replace `/dev/sdX` below with the actual microSD. (In this case: `/dev/sda`.)
+Replace `/dev/sdX` below with the actual microSD. (In this case: `/dev/sda`)
 
 ```
 zstd -d result/sd-image/nixos-image-rpi4-uboot.img.zst -o hellene.img
@@ -67,17 +61,85 @@ sudo dd if=hellene.img of=/dev/sdX bs=4M status=progress conv=fsync
 
 `ssh alexis@hellene.local`
 
+6. Beyond this step, follow everything in the "Setting up a new device" section below, but *stop* before rebuilding.
+
+The Pi's compute is decent enough to handle rebuilds on its own (and most builds are cached anyways), so I like to ssh and build from there.
+
+Remove these lines in the config to let the Pi build for itself:
+
+```
+# cross-compile for anything not already covered by nixos-raspberrypi's own cachix cache
+nixpkgs.buildPlatform = "x86_64-linux";
+```
+
+Then rebuild.
+
 ## Setting up a new device
 After the initial NixOS install, a few things need to be manually set up.
 
-## 1. Tailscale
-Tailscale will not authenticate on first boot because the Tailscale sops secret can only be decrypted by hosts listed as recipients in [`modules/sops/.sops.yaml`](../modules/sops/.sops.yaml), and a freshly-provisioned device doesn't have its age key registered in sops yet.
+### Change the password
 
-1. Boot the device and log in
-2. Get the device's age public key, derived from its SSH host key:
-    - `nix shell nixpkgs#ssh-to-age --command sh -c 'cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age'`
-3. Add the age key to `modules/sops/.sops.yaml` under keys:, and make sure it's included in the `key_groups` for whichever secrets this device needs.
-4. Re-encrypt existing secrets so they're now readable by the new key too:
-`sops updatekeys modules/sops/secrets.yaml`
-5. Commit + push the updated `.sops.yaml` and `secrets.yaml`.
-6. Rebuild on the device (`sudo nixos-rebuild switch --flake .#hellene`) - sops-nix will now successfully decrypt `tailscale/key`, and Tailscale should come up.
+```sh
+passwd
+```
+
+### Github setup
+
+1. **Add new device's ssh key to Github.**
+
+```sh
+ssh-keygen  # if not already set up
+cat ~/.ssh/id_ed25519.pub
+```
+
+2. Clone dotfiles.
+
+```
+mkdir -p ~/Github/dotfiles/
+git clone git@github.com:garado/auriga.git ~/Github/dotfiles
+```
+
+### Tailscale
+
+1. **Get the device's age public key.**
+
+Run the following command on the new device to output its age key. Copy the result.
+
+```sh
+nix shell nixpkgs#ssh-to-age --command sh -c 'cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age'
+```
+
+2. **Register the new device's key in sops.**
+
+On *another* machine that is already in the Tailnet, open `modules/sops/.sops.yaml`.
+
+Add the new device's age key under `keys:`, and add it to all the necessary `key_groups`.
+
+Then, re-encrypt secrets so the new device can access them:
+
+```sh
+sops --config modules/sops/.sops.yaml updatekeys modules/sops/secrets.yaml
+```
+
+Commit and push the updated `.sops.yaml` and `secrets.yaml`.
+
+3. **Rebuild dotfiles on the new device.**
+
+```
+sudo nixos-rebuild switch --flake .#hellene
+```
+
+### git-crypt
+
+1. scp the git-crypt key to new device
+2. Run command to unlock git-crypt
+
+```sh
+nix shell nixpkgs#git-crypt --command git-crypt unlock ~/auriga-git-crypt.key
+```
+
+### Finally... rebuild
+
+`sudo nixos-rebuild switch --flake .#hellene`
+
+`sudo tailscale up` this will prompt you to open in browser; should work after that
