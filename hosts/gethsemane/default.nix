@@ -121,6 +121,7 @@
             paths = [
               "/srv/vault/"
               "/var/lib/immich"
+              "/var/lib/homebox"
             ];
             passwordFile = "/run/secrets/restic/pass";
             environmentFile = "/run/secrets/b2_env";
@@ -132,6 +133,7 @@
             paths = [
               "/srv/vault/"
               "/var/lib/immich"
+              "/var/lib/homebox"
             ];
             passwordFile = "/run/secrets/restic/pass";
             onCalendar = "04:00";
@@ -142,6 +144,7 @@
             paths = [
               "/srv/vault/"
               "/var/lib/immich"
+              "/var/lib/homebox"
             ];
             passwordFile = "/run/secrets/restic/pass";
             onCalendar = "02:00";
