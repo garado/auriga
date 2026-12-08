@@ -9,6 +9,7 @@
     {
       environment.systemPackages = with pkgs; [
         hugo
+        dart-sass
         go
       ];
     };
