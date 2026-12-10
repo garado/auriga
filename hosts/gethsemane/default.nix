@@ -137,9 +137,9 @@
             ];
             passwordFile = "/run/secrets/restic/pass";
             onCalendar = "04:00";
-            extraBackupArgs =[
-              "--limit-upload 20000";
-              "-o sftp.connections=1";
+            extraBackupArgs = [
+              "--limit-upload 20000"
+              "-o sftp.connections=1"
             ];
           };
 
