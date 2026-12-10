@@ -78,6 +78,18 @@
             description = "restic prune options for this job.";
           };
 
+          extraBackupArgs = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = ''
+              Extra arguments passed to `restic backup`
+            '';
+            example = [
+              "--limit-upload 20000"
+              "-o sftp.connections=1"
+            ];
+          };
+
           mountUnit = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
@@ -110,6 +122,7 @@
             Persistent = true;
           };
           pruneOpts = job.pruneOpts;
+          extraBackupArgs = job.extraBackupArgs;
         }) cfg.jobs;
 
         systemd.services = lib.mapAttrs' (
