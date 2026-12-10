@@ -56,6 +56,10 @@
             options = [ "nofail" ];
           };
 
+          # The HDD (0bc2:2037) borks under sustained write when driven via UAS.
+          # This forces it to use usb-storage instead.
+          boot.kernelParams = [ "usb-storage.quirks=0bc2:2037:u" ];
+
           users.users.alexis = {
             isNormalUser = true;
             extraGroups = [ "wheel" ];
