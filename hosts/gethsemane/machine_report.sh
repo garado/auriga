@@ -418,6 +418,7 @@ svc_homebox=$(get_service_status "homebox")
 syncthing_status=$(get_syncthing_status)
 restic_cloud_status=$(get_unit_run_status "restic-backups-daily-cloud.service")
 restic_blackreach_status=$(get_unit_run_status "restic-backups-daily-local.service")
+restic_hellene_status=$(get_unit_run_status "restic-backups-daily-hellene.service")
 blackreach_usage=$(get_blackreach_usage)
 site_utils_status=$(get_unit_run_status "site-utils-deploy.service")
 
@@ -487,6 +488,7 @@ print_report() {
     PRINT_DATA "SYNCTHING" "$syncthing_status"
     PRINT_DATA "BACKUP B2" "$restic_cloud_status"
     PRINT_DATA "BACKUP HDD" "$restic_blackreach_status"
+    PRINT_DATA "BACKUP OFFSITE" "$restic_hellene_status"
     PRINT_DATA "HDD USAGE" "$blackreach_usage"
     PRINT_DATA "SITE UTILS" "$site_utils_status"
 
