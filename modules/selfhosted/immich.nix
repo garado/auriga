@@ -5,14 +5,25 @@
 
 {
   flake.modules.nixos.immich = {
-    # valkey's build-time test suite (specifically the dual-channel-replication
-    # integration test) is flaky under the Nix build sandbox and repeatedly
-    # fails the build for immich-machine-learning's aiocache dependency.
+    # skip flaky test
     nixpkgs.overlays = [
       (final: prev: {
         valkey = prev.valkey.overrideAttrs (_: {
           doCheck = false;
         });
+
+        # fix issue with upstream packaging
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (pyfinal: pyprev: {
+            openexr = pyprev.openexr.overrideAttrs (_: {
+              postPatch = ''
+                substituteInPlace pyproject.toml \
+                  --replace-fail '"scikit-build-core==1.1.1", "pybind11==3.1.0", "build==1.6.1"' \
+                                 '"scikit-build-core", "pybind11", "build"'
+              '';
+            });
+          })
+        ];
       })
     ];
 
