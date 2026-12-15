@@ -6,7 +6,7 @@
 { config, inputs, ... }:
 {
   flake.modules.nixos."hosts/astarion" =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
     {
       # modules ---------------------------------------------------------------------
       imports = [
@@ -84,14 +84,19 @@
           py = "python3.11";
         };
 
-        wayland.windowManager.hyprland.settings.monitor = [
-          "eDP-1,2256x1504@59.99900,0x1080,1"
-        ];
+        wayland.windowManager.hyprland.extraConfig = ''
+          hl.monitor({
+            output = "eDP-1",
+            mode = "2256x1504@59.99900",
+            position = "0x1080",
+            scale = 1,
+          })
 
-        wayland.windowManager.hyprland.settings.exec-once = [
-          "sleep 1 && awww-daemon &"
-          "labyrinthine &"
-        ];
+          hl.on("hyprland.start", function()
+            hl.exec_cmd("sleep 1 && awww-daemon &")
+            hl.exec_cmd("labyrinthine &")
+          end)
+        '';
 
         services.gammastep = {
           enable = true;

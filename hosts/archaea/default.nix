@@ -63,21 +63,27 @@
         # reload systemd user services more gracefully on rebuild
         systemd.user.startServices = "sd-switch";
 
-        wayland.windowManager.hyprland.settings = {
-          monitor = [
-            "eDP-1,1920x1280@60,0x0,1"
-          ];
+        # HYPRLAND CONFIG IS UNVERIFIED ON ARCHAEA!!!
+        wayland.windowManager.hyprland.extraConfig = ''
+          hl.monitor({
+            output = "eDP-1",
+            mode = "1920x1280@60",
+            position = "0x0",
+            scale = 1,
+          })
 
-          exec-once = [
-            "sleep 1 && awww-daemon &"
-          ];
+          hl.config({
+            cursor = {
+              no_warps = false,
+              warp_on_change_workspace = true,
+              default_monitor = "eDP-1",
+            },
+          })
 
-          cursor = {
-            no_warps = false;
-            warp_on_change_workspace = true;
-            default_monitor = "eDP-1";
-          };
-        };
+          hl.on("hyprland.start", function()
+            hl.exec_cmd("sleep 1 && awww-daemon &")
+          end)
+        '';
 
         services.gammastep = {
           enable = true;

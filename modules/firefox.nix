@@ -19,6 +19,7 @@
     {
       programs.firefox = {
         enable = true;
+        configPath = ".mozilla/firefox"; # legacy (pre-26.05) config path
 
         profiles.default = {
           # pin to the existing profile (profiles.ini)

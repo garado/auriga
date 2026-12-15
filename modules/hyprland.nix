@@ -1,6 +1,8 @@
 # █░█ █▄█ █▀█ █▀█ █░░ ▄▀█ █▄░█ █▀▄
 # █▀█ ░█░ █▀▀ █▀▄ █▄▄ █▀█ █░▀█ █▄▀
 
+# I fucking hate hyprland i need to find a new wm
+
 {
   flake.modules.nixos.hyprland =
     { pkgs, ... }:
@@ -23,153 +25,118 @@
       wayland.windowManager.hyprland = {
         enable = true;
         systemd.enable = true;
-        configType = "hyprlang"; # TODO migrate to lua
+        configType = "lua";
 
-        settings = {
-          misc = {
-            disable_hyprland_logo = true;
-            disable_splash_rendering = true;
-            enable_swallow = true;
-            mouse_move_focuses_monitor = true;
-            animate_manual_resizes = true;
-          };
+        extraConfig = ''
+          hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+          hl.env("XCURSOR_SIZE", "24")
+          hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
+          hl.env("HYPRCURSOR_SIZE", "24")
 
-          env = [
-            "XCURSOR_THEME,Bibata-Modern-Classic"
-            "XCURSOR_SIZE,24"
-            "HYPRCURSOR_THEME,Bibata-Modern-Classic"
-            "HYPRCURSOR_SIZE,24"
-          ];
+          hl.config({
+            misc = {
+              disable_hyprland_logo = true,
+              disable_splash_rendering = true,
+              enable_swallow = true,
+              mouse_move_focuses_monitor = true,
+              animate_manual_resizes = true,
+              force_default_wallpaper = 0,
+            },
+            input = {
+              kb_layout = "us",
+              follow_mouse = 1,
+              sensitivity = 0,
+              touchpad = {
+                natural_scroll = false,
+              },
+            },
+            general = {
+              gaps_in = 5,
+              gaps_out = 15,
+              border_size = 2,
+              layout = "dwindle",
+              col = {
+                active_border = "rgba(7d6a4faa)",
+                inactive_border = "rgba(141414aa)",
+              },
+            },
+            decoration = {
+              rounding = 10,
+              shadow = {
+                enabled = true,
+                range = 10,
+                render_power = 3,
+                color = "rgba(1a1a1aee)",
+              },
+            },
+          })
 
-          input = {
-            kb_layout = "us";
-            follow_mouse = 1;
-            touchpad = {
-              natural_scroll = "no";
-            };
-            sensitivity = 0;
-          };
+          hl.animation({ leaf = "workspaces", enabled = true, speed = 2, bezier = "default", style = "slidevert" })
+          hl.animation({ leaf = "windows", enabled = true, speed = 2, bezier = "default", style = "slide" })
+          hl.animation({ leaf = "windowsMove", enabled = true, speed = 2, bezier = "default" })
 
-          general = {
-            gaps_in = 5;
-            gaps_out = 15;
-            border_size = 2;
-            "col.active_border" = "rgba(7d6a4faa)";
-            "col.inactive_border" = "rgba(141414aa)";
-            layout = "dwindle";
-          };
+          local mainMod = "SUPER"
 
-          decoration = {
-            rounding = 10;
-            shadow = {
-              enabled = true;
-              range = 10;
-              render_power = 3;
-              color = "rgba(1a1a1aee)";
-            };
-          };
+          hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SINK@ toggle"), { locked = true })
+          hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+          hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+          hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+          hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 10%+"), { locked = true, repeating = true })
+          hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 10%-"), { locked = true, repeating = true })
+          hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_SINK@ 5%- --limit 1"), { locked = true, repeating = true })
+          hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_SINK@ 5%+ --limit 1"), { locked = true, repeating = true })
 
-          # TODO: "invalid field gtk4-layer-shell" on hyprland 0.55 - find correct new syntax
-          # layerrule = "animation slide, gtk4-layer-shell";
+          hl.bind("CTRL + SHIFT + W", hl.dsp.window.kill())
 
-          animations = {
-            enabled = "yes";
-            animation = [
-              "workspaces, 1, 2, default, slidevert"
-              "windows, 1, 2, default, slide"
-              "windowsMove, 1, 2, default"
-            ];
-          };
+          hl.bind("ALT + SHIFT + L", hl.dsp.exec_cmd("astal -i lock lock"))
+          hl.bind("ALT + SHIFT + R", hl.dsp.exec_cmd("pkill labyrinthine ; labyrinthine"))
 
-          # windowrule = [
-          # "float, class:^(thunar)$"
-          # "float, class:^(mpv)$"
-          # ];
+          hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("grimblast copy area"))
 
-          "$mainMod" = "SUPER";
+          hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
+          hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("labyrinthine-ctl toggle dash"))
+          hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("labyrinthine-ctl toggle utility"))
+          hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("labyrinthine-ctl toggle control"))
+          hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("labyrinthine-ctl toggle launcher"))
 
-          binde = [
-            ", XF86MonBrightnessUp, exec, brightnessctl set 10%+"
-            ", XF86MonBrightnessDown, exec, brightnessctl set 10%-"
-            ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_SINK@ 5%- --limit 1"
-            ", XF86AudioRaiseVolume, exec, wpctl set-volume @DEFAULT_SINK@ 5%+ --limit 1"
-          ];
+          hl.bind("ALT + TAB", hl.dsp.window.cycle_next())
+          hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ previous = true }))
+          hl.bind("ALT + H", hl.dsp.focus({ direction = "left" }))
+          hl.bind("ALT + L", hl.dsp.focus({ direction = "right" }))
+          hl.bind("ALT + J", hl.dsp.focus({ direction = "up" }))
+          hl.bind("ALT + K", hl.dsp.focus({ direction = "down" }))
 
-          bind = [
-            ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_SINK@ toggle"
-            ", XF86AudioPrev, exec, playerctl previous"
-            ", XF86AudioNext, exec, playerctl next"
-            ", XF86AudioPlay, exec, playerctl play-pause"
+          for i = 1, 9 do
+            hl.bind("ALT + " .. i, hl.dsp.focus({ workspace = i }))
+            hl.bind("ALT + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+          end
 
-            "CTRL SHIFT, w, killactive"
+          hl.bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "+1" }))
+          hl.bind(mainMod .. " + SHIFT + TAB", hl.dsp.focus({ workspace = "-1" }))
 
-            "ALT_L SHIFT, L, exec, astal -i lock lock"
-            "ALT_L SHIFT, r, exec, pkill labyrinthine ; labyrinthine"
+          hl.bind("ALT + CTRL + H", hl.dsp.window.resize({ x = -90, y = 0, relative = true }))
+          hl.bind("ALT + CTRL + L", hl.dsp.window.resize({ x = 90, y = 0, relative = true }))
+          hl.bind("ALT + CTRL + J", hl.dsp.window.resize({ x = 0, y = 90, relative = true }))
+          hl.bind("ALT + CTRL + K", hl.dsp.window.resize({ x = 0, y = -90, relative = true }))
 
-            "$mainMod SHIFT, s, exec, grimblast copy area"
+          hl.bind("ALT + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
+          hl.bind("ALT + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+          hl.bind("ALT + SHIFT + J", hl.dsp.window.move({ direction = "up" }))
+          hl.bind("ALT + SHIFT + K", hl.dsp.window.move({ direction = "down" }))
 
-            "$mainMod, RETURN, exec, kitty"
-            "$mainMod, J, exec, labyrinthine-ctl toggle dash"
-            "$mainMod, H, exec, labyrinthine-ctl toggle utility"
-            "$mainMod, L, exec, labyrinthine-ctl toggle control"
-            "$mainMod, R, exec, labyrinthine-ctl toggle launcher"
+          hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
+          hl.bind(mainMod .. " + M", hl.dsp.window.fullscreen({ mode = 1 }))
+          hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+          hl.bind(mainMod .. " + S", hl.dsp.window.pin())
 
-            "ALT_L, TAB, cyclenext"
-            "ALT_L SHIFT, TAB, cyclenext, prev"
-            "ALT_L, h, movefocus, l"
-            "ALT_L, l, movefocus, r"
-            "ALT_L, j, movefocus, u"
-            "ALT_L, k, movefocus, d"
+          hl.bind(mainMod .. " + SHIFT + H", hl.dsp.focus({ monitor = "left" }))
+          hl.bind(mainMod .. " + SHIFT + J", hl.dsp.focus({ monitor = "down" }))
+          hl.bind(mainMod .. " + SHIFT + K", hl.dsp.focus({ monitor = "up" }))
+          hl.bind(mainMod .. " + SHIFT + L", hl.dsp.focus({ monitor = "right" }))
 
-            "ALT_L, 1, workspace, 1"
-            "ALT_L, 2, workspace, 2"
-            "ALT_L, 3, workspace, 3"
-            "ALT_L, 4, workspace, 4"
-            "ALT_L, 5, workspace, 5"
-            "ALT_L, 6, workspace, 6"
-            "ALT_L, 7, workspace, 7"
-            "ALT_L, 8, workspace, 8"
-            "ALT_L, 9, workspace, 9"
-
-            "$mainMod, TAB, workspace, +1"
-            "$mainMod SHIFT, TAB, workspace, -1"
-
-            "ALT_L SHIFT, 1, movetoworkspace, 1"
-            "ALT_L SHIFT, 2, movetoworkspace, 2"
-            "ALT_L SHIFT, 3, movetoworkspace, 3"
-            "ALT_L SHIFT, 4, movetoworkspace, 4"
-            "ALT_L SHIFT, 5, movetoworkspace, 5"
-            "ALT_L SHIFT, 6, movetoworkspace, 6"
-            "ALT_L SHIFT, 7, movetoworkspace, 7"
-            "ALT_L SHIFT, 8, movetoworkspace, 8"
-            "ALT_L SHIFT, 9, movetoworkspace, 9"
-
-            "ALT_L CTRL, h, resizeactive, -90 0"
-            "ALT_L CTRL, l, resizeactive, 90 0"
-            "ALT_L CTRL, j, resizeactive, 0 90"
-            "ALT_L CTRL, k, resizeactive, 0 -90"
-
-            "ALT_L SHIFT, h, movewindow, l"
-            "ALT_L SHIFT, l, movewindow, r"
-            "ALT_L SHIFT, j, movewindow, u"
-            "ALT_L SHIFT, k, movewindow, d"
-
-            "$mainMod, f, fullscreen"
-            "$mainMod, m, fullscreen, 1"
-            "$mainMod, v, togglefloating"
-            "$mainMod, s, pin"
-
-            "$mainMod SHIFT, h, focusmonitor, l"
-            "$mainMod SHIFT, j, focusmonitor, d"
-            "$mainMod SHIFT, k, focusmonitor, u"
-            "$mainMod SHIFT, l, focusmonitor, r"
-          ];
-
-          bindm = [
-            "$mainMod, mouse:272, movewindow"
-            "$mainMod, mouse:273, resizewindow"
-          ];
-        };
+          hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+          hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+        '';
       };
     };
 }
