@@ -31,6 +31,7 @@
         nfs-server
         nix-settings
         paperless
+        pihole
         rudolfs
         searxng
         silverbullet
@@ -155,6 +156,11 @@
             mountUnit = "mnt-blackreach.mount";
           };
         };
+      };
+
+      services.piholeDns = {
+        enable = true;
+        interface = "wlp2s0";
       };
 
       services.navidromeServer = {
