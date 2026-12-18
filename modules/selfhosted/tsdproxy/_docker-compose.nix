@@ -28,15 +28,14 @@
 
   # Containers
   virtualisation.oci-containers.containers."tsdproxy-tsdproxy" = {
-    image = "almeidapaulopt/tsdproxy:1";
+    image = "docker.io/almeidapaulopt/tsdproxy:2";
     environment = {
       "HOME" = "/data";
     };
     volumes = [
       "/etc/tsdproxy/proxies.yaml:/config/proxies.yaml:ro"
-      "/etc/tsdproxy/tsdproxy.yaml:/config/tsdproxy.yaml:ro"
+      "/run/secrets/rendered/tsdproxy.yaml:/config/tsdproxy.yaml:ro"
       "/run/podman/podman.sock:/var/run/docker.sock:rw"
-      "/run/secrets/tailscale/key:/run/secrets/tailscale/key:ro"
       "tsdproxy_datadir:/data:rw"
     ];
     ports = [

@@ -1,12 +1,11 @@
 services:
   tsdproxy:
-    image: almeidapaulopt/tsdproxy:1
+    image: docker.io/almeidapaulopt/tsdproxy:2
     volumes:
       - /run/podman/podman.sock:/var/run/docker.sock
       - datadir:/data
-      - /etc/tsdproxy/tsdproxy.yaml:/config/tsdproxy.yaml:ro
+      - /run/secrets/rendered/tsdproxy.yaml:/config/tsdproxy.yaml:ro # rendered by sops
       - /etc/tsdproxy/proxies.yaml:/config/proxies.yaml:ro
-      - /run/secrets/tailscale/key:/run/secrets/tailscale/key:ro # so it can see my sops secrets
     environment:
       HOME: /data
     restart: unless-stopped

@@ -1,6 +1,15 @@
 photos: # immich
-  url: http://10.0.0.95:2283
+  ports:
+    443/https:
+      targets:
+        - http://10.0.0.95:2283
 music: # navidrome
-  url: http://10.0.0.95:4533
+  ports:
+    443/https:
+      targets:
+        - http://10.0.0.95:4533
 search: # searxng
-  url: http://10.0.0.95:8081
+  ports:
+    443/https:
+      targets:
+        - http://10.0.0.95:8081
