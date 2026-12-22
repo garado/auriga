@@ -32,6 +32,7 @@
         nix-settings
         paperless
         pihole
+        radicale
         rudolfs
         searxng
         silverbullet
@@ -123,6 +124,7 @@
               "/srv/vault/"
               "/var/lib/immich"
               "/var/lib/homebox"
+              "/var/lib/radicale"
             ];
             passwordFile = "/run/secrets/restic/pass";
             environmentFile = "/run/secrets/b2_env";
@@ -135,6 +137,7 @@
               "/srv/vault/"
               "/var/lib/immich"
               "/var/lib/homebox"
+              "/var/lib/radicale"
             ];
             passwordFile = "/run/secrets/restic/pass";
             onCalendar = "04:00";
@@ -150,6 +153,7 @@
               "/srv/vault/"
               "/var/lib/immich"
               "/var/lib/homebox"
+              "/var/lib/radicale"
             ];
             passwordFile = "/run/secrets/restic/pass";
             onCalendar = "02:00";
