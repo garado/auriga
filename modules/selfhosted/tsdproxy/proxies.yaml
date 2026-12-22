@@ -13,3 +13,8 @@ search: # searxng
     443/https:
       targets:
         - http://10.0.0.95:8081
+rudolfs: # git lfs server
+  ports:
+    443/https:
+      targets:
+        - http://10.0.0.95:8090

@@ -12,15 +12,5 @@ services:
     volumes:
       - /var/lib/rudolfs/cache:/data
       - /var/lib/rudolfs/storage:/storage
-    labels:
-      tsdproxy.enable: "true"
-      tsdproxy.name: "rudolfs"
-      tsdproxy.container_port: "8080"
-    networks:
-      - default
-      - tsdproxy_net
-
-networks:
-  tsdproxy_net:
-    external: true
-    name: tsdproxy_default
+    ports:
+      - "8090:8080"

@@ -40,16 +40,13 @@
       "local"
       "--path=/storage"
     ];
-    labels = {
-      "tsdproxy.container_port" = "8080";
-      "tsdproxy.enable" = "true";
-      "tsdproxy.name" = "rudolfs";
-    };
+    ports = [
+      "8090:8080/tcp"
+    ];
     log-driver = "journald";
     extraOptions = [
       "--network-alias=rudolfs"
       "--network=rudolfs_default"
-      "--network=tsdproxy_default"
     ];
   };
   systemd.services."podman-rudolfs" = {
