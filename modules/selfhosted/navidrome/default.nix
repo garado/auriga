@@ -31,7 +31,10 @@
           (final: prev: {
             # Subsonic API only allows ratings from 1-5; patch it to 0-100
             navidrome = prev.navidrome.overrideAttrs (old: {
-              patches = (old.patches or [ ]) ++ [ ./navidrome-100-rating.patch ];
+              patches = (old.patches or [ ]) ++ [
+                ./navidrome-100-rating.patch
+                ./navidrome-100-rating-api.patch
+              ];
             });
           })
         ];
