@@ -118,8 +118,8 @@
             "nfsvers=4.2" # pin protocol version, avoids negotiation + legacy sideband ports
             "soft" # fail with an I/O error after timeout instead of hanging forever
             "x-systemd.idle-timeout=600" # unmount after 10min of no activity
-            "x-systemd.mount-timeout=10" # give up mounting after 10s of failure
-            "timeo=14" # retry timeout
+            "x-systemd.mount-timeout=30" # give up mounting after 30s
+            "timeo=150" # 15s per rpc before retransmit
             "_netdev" # start after network is established
           ];
         };
