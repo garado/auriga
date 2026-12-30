@@ -38,6 +38,11 @@
 
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi";
 
+    renaissance = {
+      url = "git+ssh://git@github.com/garado/renaissance";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

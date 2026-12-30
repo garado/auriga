@@ -33,6 +33,7 @@
         paperless
         pihole
         radicale
+        renaissance
         rudolfs
         searxng
         silverbullet

@@ -23,3 +23,8 @@ calendar: # radicale
     443/https:
       targets:
         - http://10.0.0.95:5232
+renaissance:
+  ports:
+    443/https:
+      targets:
+        - http://10.0.0.95:4000
