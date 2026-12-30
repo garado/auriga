@@ -107,6 +107,8 @@
       sops.secrets."navidrome/url".owner = "vessel";
       sops.secrets."navidrome/user".owner = "vessel";
       sops.secrets."navidrome/pass".owner = "vessel";
+      sops.secrets."radicale/user".owner = "vessel";
+      sops.secrets."radicale/password".owner = "vessel";
 
       programs.ssh.extraConfig = ''
         Host hellene-backup
