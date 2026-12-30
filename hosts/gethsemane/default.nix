@@ -175,6 +175,10 @@
         musicFolder = "/srv/vault/Music";
       };
 
+      # allow access to renaissance backup dir
+      services.renaissance.readWritePaths = [ "/srv/vault/Renaissance" ];
+      systemd.tmpfiles.rules = [ "d /srv/vault/Renaissance 0700 renaissance renaissance -" ];
+
       services.caddyReverseProxy.virtualHosts."enchiridion.garado.dev" = {
         bind = "10.0.0.95";
         reverseProxy = "localhost:3000";
