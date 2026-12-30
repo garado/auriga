@@ -254,6 +254,26 @@
         "type": "github"
       }
     },
+    "renaissance": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798672719,
+        "narHash": "sha256-OG4TkOd5izgSKGNTFCaVO5nNidS6R6daHU5VgU/Gd9U=",
+        "ref": "refs/heads/main",
+        "rev": "353edba9abfc052d900c51a25628d4e9a2790c2a",
+        "revCount": 133,
+        "type": "git",
+        "url": "ssh://git@github.com/garado/renaissance"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/garado/renaissance"
+      }
+    },
     "root": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -264,6 +284,7 @@
         "nix4nvchad": "nix4nvchad",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_2",
+        "renaissance": "renaissance",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix"
       }
