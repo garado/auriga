@@ -263,10 +263,11 @@
           pkgs.compose2nix
           pkgs.timewarrior
           pkgs.restic
-          (pkgs.python3.withPackages (ps: [
+          # drop `doc` because it pulls in something broken upstream
+          (builtins.removeAttrs (pkgs.python3.withPackages (ps: [
             ps.keyring
             ps.keyrings-cryptfile
-          ]))
+          ])) [ "doc" ])
         ];
       };
 
