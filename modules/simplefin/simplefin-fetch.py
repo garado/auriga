@@ -2,6 +2,7 @@
 
 Usage:
     simplefin-fetch accounts     list SimpleFIN account ids
+    simplefin-fetch balances     current balance of every account, plus net worth
     simplefin-fetch              fetch since each journal's newest entry, minus `lookbackDays`
     simplefin-fetch 2027-01-01   fetch since a date (does not fetch before `startDate`)
 
@@ -45,6 +46,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -333,6 +335,50 @@ def cmd_accounts(config: Config) -> int:
     return 1 if had_errors else 0
 
 
+def format_money(amount: Decimal, currency: str) -> str:
+    """$-1234.5 -> -$1,234.50; other currencies get their code as a suffix."""
+    sign = "-" if amount < 0 else ""
+    if currency == "USD":
+        return f"{sign}${abs(amount):,.2f}"
+    return f"{sign}{abs(amount):,.2f} {currency}"
+
+
+def cmd_balances(config: Config) -> int:
+    """Print every account's current balance and the total per currency.
+
+    Credit cards and loans come back from SimpleFIN as negative balances,
+    so the total is net worth across linked accounts.
+    """
+    names = load_accounts(config["accountsFile"])
+    data = fetch_accounts(config["secretFile"], **{"balances-only": 1})
+    had_errors = report_errors(data)
+
+    rows: list[tuple[str, str, str]] = []
+    totals: dict[str, Decimal] = {}
+    for a in data.get("accounts", []):
+        org = a.get("org", {})
+        name = names.get(a["id"]) or f"{org.get('name') or org.get('domain') or '?'} {a.get('name', '')}"
+        currency = a.get("currency", "USD")
+        balance = Decimal(a["balance"])
+        as_of = datetime.fromtimestamp(a["balance-date"]).strftime("%Y-%m-%d %H:%M")
+
+        totals[currency] = totals.get(currency, Decimal(0)) + balance
+        rows.append((name, format_money(balance, currency), f"as of {as_of}"))
+
+    for currency, total in sorted(totals.items()):
+        rows.append(("net worth", format_money(total, currency), ""))
+
+    name_w = max((len(r[0]) for r in rows), default=0)
+    amount_w = max((len(r[1]) for r in rows), default=0)
+    account_rows = len(rows) - len(totals)
+    for i, (name, amount, as_of) in enumerate(rows):
+        if i == account_rows:
+            print("─" * (name_w + 2 + amount_w))
+        print(f"{name:<{name_w}}  {amount:>{amount_w}}  {as_of}".rstrip())
+
+    return 1 if had_errors else 0
+
+
 def cmd_fetch(config: Config, since: str | None) -> int:
     accounts = load_accounts(config["accountsFile"])
     if not accounts:
@@ -371,7 +417,9 @@ def cmd_fetch(config: Config, since: str | None) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="simplefin-fetch", description=DESCRIPTION)
     parser.add_argument(
-        "arg", nargs="?", help="'accounts', or a YYYY-MM-DD date to fetch since"
+        "arg",
+        nargs="?",
+        help="'accounts', 'balances', or a YYYY-MM-DD date to fetch since",
     )
     args = parser.parse_args()
 
@@ -379,6 +427,8 @@ def main() -> int:
     check_user(config["user"])
     if args.arg == "accounts":
         return cmd_accounts(config)
+    if args.arg == "balances":
+        return cmd_balances(config)
     return cmd_fetch(config, args.arg)
 
 
