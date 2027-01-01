@@ -139,14 +139,16 @@ def parse_access_url(access_url: str) -> tuple[str, str]:
 def fetch_accounts(secret_file: str, **params: str | int) -> JSON:
     """GET /accounts and return the parsed response."""
     base, auth = parse_access_url(Path(secret_file).read_text().strip())
-    url = f"{base}/accounts?{urllib.parse.urlencode(params)}"
+    url = f"{base.rstrip('/')}/accounts?{urllib.parse.urlencode(params)}"
 
-    request = urllib.request.Request(url, headers={"Authorization": auth})
+    headers = {"Authorization": auth, "User-Agent": "simplefin-fetch"}
+    request = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=120) as resp:
             data: JSON = json.load(resp)
     except urllib.error.HTTPError as e:
-        sys.exit(f"SimpleFIN request failed: HTTP {e.code} {e.reason}")
+        body = e.read().decode(errors="replace").strip()[:500]
+        sys.exit(f"SimpleFIN request failed: HTTP {e.code} {e.reason}: {body}")
     except urllib.error.URLError as e:
         sys.exit(f"SimpleFIN request failed: {e.reason}")
 
