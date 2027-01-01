@@ -23,7 +23,7 @@ index 0000000..e2f0072
 +UPDATE artist SET average_rating = average_rating / 20 WHERE average_rating > 0;
 +UPDATE playlist SET average_rating = average_rating / 20 WHERE average_rating > 0;
 diff --git a/ui/src/common/RatingField.jsx b/ui/src/common/RatingField.jsx
-index f92b0d9..46845f5 100644
+index b32c7db..3bbd1a8 100644
 --- a/ui/src/common/RatingField.jsx
 +++ b/ui/src/common/RatingField.jsx
 @@ -1,19 +1,21 @@
@@ -39,7 +39,7 @@ index f92b0d9..46845f5 100644
  import { useDateLocale } from '../i18n/useDateLocale'
  import { formatDateTime } from '../utils/formatters'
  import { useRecordContext } from 'react-admin'
-
+ 
 +const MIN_RATING = 0
 +const MAX_RATING = 100
 +
@@ -65,7 +65,7 @@ index f92b0d9..46845f5 100644
 +    padding: 0,
 +  },
  })
-
+ 
 -export const RatingField = ({
 -  resource,
 -  visible,
@@ -85,13 +85,13 @@ index f92b0d9..46845f5 100644
 +  const classes = useStyles({ color, visible, disabled })
    const locale = useDateLocale()
 +  const [editing, setEditing] = useState(false)
-+  const [draft, setDraft] = useState(rating)
-
++  const [draft, setDraft] = useState(rating ?? 0)
+ 
 -  const stopPropagation = (e) => {
 -    e.stopPropagation()
 -  }
 +  const stopPropagation = (e) => e.stopPropagation()
-
+ 
 -  const handleRating = useCallback(
 -    (e, val) => {
 -      const targetId = record.mediaFileId || record.id
@@ -100,13 +100,13 @@ index f92b0d9..46845f5 100644
 +    (e) => {
 +      stopPropagation(e)
 +      if (disabled) return
-+      setDraft(rating)
++      setDraft(rating ?? 0)
 +      setEditing(true)
      },
 -    [rate, record.mediaFileId, record.id],
 +    [disabled, rating],
    )
-
+ 
 +  const commit = useCallback(() => {
 +    setEditing(false)
 +    const targetId = record.mediaFileId || record.id
@@ -162,7 +162,7 @@ index f92b0d9..46845f5 100644
 -          classes.rating,
 -          rating > 0 ? classes.show : classes.hide,
 -        )}
--        value={rating}
+-        value={rating ?? 0}
 -        size={size}
 -        disabled={record?.missing}
 -        emptyIcon={<StarBorderIcon fontSize="inherit" />}
@@ -178,25 +178,35 @@ index f92b0d9..46845f5 100644
    visible: PropTypes.bool,
 -  size: PropTypes.string,
  }
-
+ 
  RatingField.defaultProps = {
    visible: true,
 -  size: 'small',
    color: 'inherit',
  }
 diff --git a/ui/src/common/RatingField.test.jsx b/ui/src/common/RatingField.test.jsx
-new file mode 100644
-index 0000000..8628b61
---- /dev/null
+index 17666a7..72aad1d 100644
+--- a/ui/src/common/RatingField.test.jsx
 +++ b/ui/src/common/RatingField.test.jsx
-@@ -0,0 +1,119 @@
-+import React from 'react'
+@@ -1,32 +1,132 @@
+ import React from 'react'
+-import { render } from '@testing-library/react'
+-import { describe, it, expect, vi } from 'vitest'
 +import { render, screen, fireEvent } from '@testing-library/react'
 +import { describe, it, expect, beforeEach, vi } from 'vitest'
 +import { RecordContextProvider, useDataProvider } from 'react-admin'
-+import { RatingField } from './RatingField'
+ import { RatingField } from './RatingField'
 +import subsonic from '../subsonic'
-+
+ 
+-vi.mock('react-admin', async (importOriginal) => {
+-  const actual = await importOriginal()
+-  return {
+-    ...actual,
+-    useNotify: () => vi.fn(),
+-    useRefresh: () => vi.fn(),
+-    useDataProvider: () => ({ getOne: vi.fn() }),
+-  }
+-})
 +vi.mock('../subsonic', () => ({
 +  default: {
 +    setRating: vi.fn(() => Promise.resolve()),
@@ -224,7 +234,9 @@ index 0000000..8628b61
 +        <RatingField resource="song" source="rating" />
 +      </RecordContextProvider>,
 +    )
-+
+ 
+-const filledStars = (container) =>
+-  container.querySelectorAll('.MuiRating-iconFilled').length
 +  it('shows the current rating', () => {
 +    renderField({ id: 'sg-1', rating: 73 })
 +    expect(screen.getByText('73')).toBeInTheDocument()
@@ -233,6 +245,23 @@ index 0000000..8628b61
 +  it('shows a placeholder when unrated', () => {
 +    renderField({ id: 'sg-1', rating: 0 })
 +    expect(screen.getByText('–')).toBeInTheDocument()
++  })
+ 
+-describe('RatingField', () => {
+   it('shows a rating that arrives after the first render', () => {
+     // The API omits rating for unrated songs, so a row is first rendered without one
+-    const unrated = { id: '1', mediaFileId: 'mf1' }
+-    const { container, rerender } = render(
++    const unrated = { id: 'sg-1', mediaFileId: 'mf1' }
++    const { rerender } = render(
+       <RatingField resource="song" record={unrated} />,
+     )
+-    expect(filledStars(container)).toBe(0)
++    expect(screen.getByText('–')).toBeInTheDocument()
++
++    rerender(<RatingField resource="song" record={{ ...unrated, rating: 73 }} />)
++
++    expect(screen.getByText('73')).toBeInTheDocument()
 +  })
 +
 +  it('turns into an input on click and commits the new value on Enter', () => {
@@ -301,12 +330,13 @@ index 0000000..8628b61
 +
 +  it('does not call setRating when the committed value is unchanged', () => {
 +    renderField({ id: 'sg-1', rating: 10 })
-+
+ 
+-    rerender(<RatingField resource="song" record={{ ...unrated, rating: 3 }} />)
 +    fireEvent.click(screen.getByText('10'))
 +    const input = screen.getByRole('spinbutton')
 +    fireEvent.keyDown(input, { key: 'Enter' })
-+
+ 
+-    expect(filledStars(container)).toBe(3)
 +    expect(subsonic.setRating).not.toHaveBeenCalled()
-+  })
-+})
-
+   })
+ })
