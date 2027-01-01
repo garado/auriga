@@ -6,11 +6,8 @@ Usage:
     simplefin-fetch              fetch since each journal's newest entry, minus `lookbackDays`
     simplefin-fetch 2027-01-01   fetch since a date (does not fetch before `startDate`)
 
-Must run as the configured `user` (it owns the secret and the journals).
-
 The config is a json file at $SIMPLEFIN_CONFIG (generated from simplefin/default.nix)
     user          user the import must run as
-    secretFile    file containing the SimpleFIN Access URL
     journalDir    each account appends to <journalDir>/<name>.journal
     rulesDir      each account is converted with <rulesDir>/<name>.csv.rules
     accountsFile  JSON file: {"<simplefin account id>": "<name>"}
@@ -65,7 +62,6 @@ JSON = dict[str, Any]
 
 class Config(TypedDict):
     user: str
-    secretFile: str
     journalDir: str
     rulesDir: str
     accountsFile: str
@@ -147,9 +143,17 @@ def parse_access_url(access_url: str) -> tuple[str, str]:
     return base, auth
 
 
-def fetch_accounts(secret_file: str, **params: str | int) -> JSON:
+def read_access_url() -> str:
+    """The Access URL from the systemd credential. Only readable by the unit."""
+    creds = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not creds:
+        sys.exit("no SimpleFIN credential; run `simplefin-fetch`, not the unwrapped script")
+    return (Path(creds) / "access_url").read_text().strip()
+
+
+def fetch_accounts(**params: str | int) -> JSON:
     """GET /accounts and return the parsed response."""
-    base, auth = parse_access_url(Path(secret_file).read_text().strip())
+    base, auth = parse_access_url(read_access_url())
     url = f"{base.rstrip('/')}/accounts?{urllib.parse.urlencode(params)}"
 
     headers = {"Authorization": auth, "User-Agent": "simplefin-fetch"}
@@ -322,7 +326,7 @@ def fetch_start(config: Config, accounts: dict[str, str], since: str | None) -> 
 
 
 def cmd_accounts(config: Config) -> int:
-    data = fetch_accounts(config["secretFile"], **{"balances-only": 1})
+    data = fetch_accounts(**{"balances-only": 1})
     had_errors = report_errors(data)
     for a in data.get("accounts", []):
         org = a.get("org", {})
@@ -350,7 +354,7 @@ def cmd_balances(config: Config) -> int:
     so the total is net worth across linked accounts.
     """
     names = load_accounts(config["accountsFile"])
-    data = fetch_accounts(config["secretFile"], **{"balances-only": 1})
+    data = fetch_accounts(**{"balances-only": 1})
     had_errors = report_errors(data)
 
     rows: list[tuple[str, str, str]] = []
@@ -394,7 +398,7 @@ def cmd_fetch(config: Config, since: str | None) -> int:
     floor = to_timestamp(date.fromisoformat(config["startDate"]))
     start = fetch_start(config, accounts, since)
 
-    data = fetch_accounts(config["secretFile"], **{"start-date": start})
+    data = fetch_accounts(**{"start-date": start})
     # still import whatever came back, but fail the run so it gets noticed
     ok = not report_errors(data)
     by_id = {a["id"]: a for a in data.get("accounts", [])}

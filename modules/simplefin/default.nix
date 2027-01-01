@@ -14,12 +14,10 @@
     let
       cfg = config.services.simplefin;
 
-      # all settings the script reads, as one JSON file
       configFile = pkgs.writeText "simplefin-config.json" (
         builtins.toJSON {
           inherit (cfg)
             user
-            secretFile
             journalDir
             rulesDir
             accountsFile
@@ -33,12 +31,57 @@
         flakeIgnore = [ "E501" ];
       } (builtins.readFile ./simplefin-fetch.py);
 
-      # thin wrapper: puts hledger on PATH and points the script at its config
-      script = pkgs.writeShellApplication {
-        name = "simplefin-fetch";
+      unwrapped = pkgs.writeShellApplication {
+        name = "simplefin-fetch-unwrapped";
         runtimeInputs = [ pkgs.hledger ];
         runtimeEnv.SIMPLEFIN_CONFIG = configFile;
         text = ''exec ${fetchPy} "$@"'';
+      };
+
+      unitProps = {
+        User = cfg.user;
+        LoadCredential = "access_url:${cfg.secretFile}";
+        UMask = "0077";
+
+        # filesystem: everything read-only except the journals
+        ProtectSystem = "strict";
+        ReadWritePaths = cfg.journalDir;
+        ProtectHome = "true";
+        PrivateTmp = "true";
+        PrivateDevices = "true";
+
+        # privileges
+        NoNewPrivileges = "true";
+        CapabilityBoundingSet = "";
+        RestrictSUIDSGID = "true";
+
+        # kernel
+        ProtectKernelTunables = "true";
+        ProtectKernelModules = "true";
+        ProtectKernelLogs = "true";
+        ProtectControlGroups = "true";
+        ProtectClock = "true";
+        ProtectHostname = "true";
+
+        # network: HTTPS out, plus AF_UNIX for DNS via nscd
+        RestrictAddressFamilies = "AF_UNIX AF_INET AF_INET6";
+
+        # misc
+        RestrictNamespaces = "true";
+        RestrictRealtime = "true";
+        LockPersonality = "true";
+        SystemCallArchitectures = "native";
+        SystemCallFilter = "@system-service";
+      };
+
+      # for manual runs
+      script = pkgs.writeShellApplication {
+        name = "simplefin-fetch";
+        runtimeEnv = {
+          SIMPLEFIN_PROPS = lib.concatStringsSep "\n" (lib.mapAttrsToList (k: v: "${k}=${v}") unitProps);
+          SIMPLEFIN_BIN = lib.getExe unwrapped;
+        };
+        text = builtins.readFile ./simplefin-fetch.sh;
       };
     in
     {
@@ -53,7 +96,7 @@
         secretFile = lib.mkOption {
           type = lib.types.str;
           default = config.sops.secrets."simplefin/access_url".path;
-          description = "File containing the SimpleFIN Access URL";
+          description = "Root-only file containing the SimpleFIN Access URL (passed in via LoadCredential)";
         };
 
         journalDir = lib.mkOption {
@@ -94,18 +137,17 @@
       };
 
       config = lib.mkIf cfg.enable {
-        sops.secrets."simplefin/access_url".owner = cfg.user;
-
+        sops.secrets."simplefin/access_url" = { };
         environment.systemPackages = [ script ];
+        systemd.tmpfiles.rules = [ "d ${cfg.journalDir} 0700 ${cfg.user} - -" ];
 
         systemd.services.simplefin-fetch = {
           description = "Import SimpleFIN transactions into hledger";
           wants = [ "network-online.target" ];
           after = [ "network-online.target" ];
-          serviceConfig = {
+          serviceConfig = unitProps // {
             Type = "oneshot";
-            User = cfg.user;
-            ExecStart = lib.getExe script;
+            ExecStart = lib.getExe unwrapped;
           };
         };
 
