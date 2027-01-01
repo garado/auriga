@@ -52,12 +52,16 @@
           args=()
           while [ "$#" -gt 0 ]; do
             case "$1" in
-              --quality)
+              -t|--type)
                 shift
                 while [ "$#" -gt 0 ] && is_valid_format "$1"; do
                   quality+=("$1")
                   shift
                 done
+                if [ "${"$"}{#quality[@]}" -eq 0 ]; then
+                  echo "cdrip: -t needs one or more of: $valid_formats" >&2
+                  exit 1
+                fi
                 ;;
               --disc)
                 shift
@@ -114,7 +118,7 @@
       ];
 
       config.home.file.".abcde.conf".text = ''
-        OUTPUTTYPE=mp3
+        OUTPUTTYPE=flac
         OUTPUTDIR="${cfg.stagingPath}"
         WAVOUTPUTDIR="${"$"}{OUTPUTDIR}"
         OUTPUTFORMAT='${"$"}{ARTISTFILE}/${"$"}{ALBUMFILE} YEAROPEN${"$"}{YEAR}YEARCLOSE/${"$"}{TRACKNUM} ${"$"}{TRACKFILE}'
@@ -124,6 +128,7 @@
         CDCOVERARTIST="musicbrainz"
         MP3ENCODERSYNTAX=lame
         LAMEOPTS="-b 320"
+        FLACOPTS="-f --best"
 
         # pass genre through as free text instead of abcde's numeric mapping
         do_getgenreid ()
