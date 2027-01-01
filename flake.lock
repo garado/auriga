@@ -261,17 +261,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1798682018,
-        "narHash": "sha256-DHk9oy7O9xX5mJ6Ql9voqOXXj5yYw8hGG/77Mjq8sU4=",
-        "ref": "refs/heads/main",
-        "rev": "023943ed2cf81f1aaa956a4c342cdfdca07c0bb0",
-        "revCount": 154,
-        "type": "git",
-        "url": "ssh://git@github.com/garado/renaissance"
+        "lastModified": 1798837556,
+        "narHash": "sha256-K5qHxg3SZuxQXhDj7LOesQifoYBThha5IRSWZ1i9IyU=",
+        "owner": "garado",
+        "repo": "renaissance",
+        "rev": "4651d0b9f65cb39f3dce549cf0b6f539fbc5ed4a",
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/garado/renaissance"
+        "owner": "garado",
+        "repo": "renaissance",
+        "type": "github"
       }
     },
     "root": {

@@ -39,7 +39,7 @@
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi";
 
     renaissance = {
-      url = "git+ssh://git@github.com/garado/renaissance";
+      url = "github:garado/renaissance";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
