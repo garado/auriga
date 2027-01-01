@@ -18,7 +18,8 @@ For every account, for each run:
   1. drops pending transactions (they're imported once they post)
   2. drops anything before startDate
   3. drops ids already in the journal (the rules file tags entries `sfin_id:`)
-  4. writes the rest as CSV (id, date, amount, description, payee)
+  4. writes the rest as CSV (id, date, amount, description, payee, transacted)
+     - date == posted date; transacted == actual transaction date (falls back to `date` if bank doesnt provide it)
   5. converts it with hledger + the rules file
   6. checks every converted entry carries an `sfin_id:` tag
   7. appends the result to the journal (only if 5 and 6 succeeded)
@@ -216,6 +217,11 @@ def write_csv(transactions: list[JSON], path: Path) -> None:
         writer = csv.writer(f)
         for t in transactions:
             posted = datetime.fromtimestamp(t["posted"]).date()
+            transacted = (
+                datetime.fromtimestamp(t["transacted_at"]).date()
+                if t.get("transacted_at")
+                else posted
+            )
             writer.writerow(
                 [
                     t["id"],
@@ -223,6 +229,7 @@ def write_csv(transactions: list[JSON], path: Path) -> None:
                     t["amount"],
                     t.get("description", ""),
                     t.get("payee", ""),
+                    transacted.isoformat(),
                 ]
             )
 
