@@ -89,6 +89,21 @@
 
           abcde "${"$"}{abcde_opts[@]}" "${"$"}{args[@]}"
 
+          # print a track's ARTIST tag value(s), one per line
+          track_artists() {
+            local ext="${"$"}{1##*.}"
+            case "${"$"}{ext,,}" in
+              flac) ${pkgs.flac}/bin/metaflac --show-tag=ARTIST "$1" ;;
+              ogg|vorbis) ${pkgs.vorbis-tools}/bin/vorbiscomment -l "$1" | ${pkgs.gnugrep}/bin/grep -i '^artist=' ;;
+              mp3) ${pkgs.python3Packages.mutagen}/bin/mid3v2 -l "$1" | ${pkgs.gnugrep}/bin/grep '^TPE1=' ;;
+            esac | ${pkgs.gnused}/bin/sed 's/^[^=]*=//' || true
+          }
+
+          # abcde joins MusicBrainz artist credits into one ARTIST string, so Navidrome
+          # shows "A & B, C" as a single artist. These albums need `beet import` for ARTISTS tags.
+          multi_artist_re=', | & | feat\.? | ft\.? | x | vs\.? '
+          multi_artist_albums=()
+
           if [ -n "$(${pkgs.coreutils}/bin/ls -A "$staging" 2>/dev/null)" ]; then
             while IFS= read -r -d "" albumdir; do
               mapfile -d "" tracks < <(${pkgs.findutils}/bin/find "$albumdir" -maxdepth 1 -type f -regextype posix-extended -iregex '.*\.(vorbis|ogg|mp3|flac|mp2|spx|mpc|m4a|wav|wv|ape|opus|mka|aiff)' -print0 | ${pkgs.coreutils}/bin/sort -z)
@@ -131,6 +146,14 @@
               rel="${"$"}{rel//YEARCLOSE/)}"
               dest="$library/$rel"
 
+              for track in "${"$"}{tracks[@]}"; do
+                artists="$(track_artists "$track")"
+                if ${pkgs.gnugrep}/bin/grep -qiE -- "$multi_artist_re" <<< "$artists"; then
+                  multi_artist_albums+=("$dest")
+                  break
+                fi
+              done
+
               ${pkgs.coreutils}/bin/mkdir -p "$dest"
               ${pkgs.rsync}/bin/rsync -a --remove-source-files "$albumdir"/ "$dest"/
 
@@ -139,6 +162,14 @@
                 echo "$(${pkgs.coreutils}/bin/basename "$track")"
               done
             done < <(${pkgs.findutils}/bin/find "$staging" -mindepth 2 -maxdepth 2 -type d -print0)
+
+            if [ "${"$"}{#multi_artist_albums[@]}" -gt 0 ]; then
+              echo
+              echo "Some tracks credit several artists in one ARTIST tag. To split them for Navidrome, run:"
+              for album in "${"$"}{multi_artist_albums[@]}"; do
+                printf '  beet import %q\n' "$album"
+              done
+            fi
 
             # covers were copied into each album; drop the originals, then empty dirs
             ${pkgs.findutils}/bin/find "$staging" -mindepth 2 -maxdepth 2 -type f -iname 'cover.*' -delete
