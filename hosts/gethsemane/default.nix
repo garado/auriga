@@ -107,7 +107,7 @@
         journalDir = "/srv/vault/Ledger/accounts";
         rulesDir = "/srv/vault/Ledger/rules";
         startDate = "2027-01-01";
-        accounts = { };
+        accountsFile = "/srv/vault/Ledger/simplefin-accounts.json";
       };
 
       sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];

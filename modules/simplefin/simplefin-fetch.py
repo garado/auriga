@@ -1,9 +1,9 @@
 """Pull transactions from SimpleFIN Bridge into per-account hledger journals.
 
 Usage:
-    simplefin-fetch accounts     list SimpleFIN account ids (to fill services.simplefin.accounts)
+    simplefin-fetch accounts     list SimpleFIN account ids
     simplefin-fetch              fetch since each journal's newest entry, minus `lookbackDays`
-    simplefin-fetch 2027-01-01   fetch since a date (never before `startDate`)
+    simplefin-fetch 2027-01-01   fetch since a date (does not fetch before `startDate`)
 
 Must run as the configured `user` (it owns the secret and the journals).
 
@@ -12,7 +12,7 @@ The config is a json file at $SIMPLEFIN_CONFIG (generated from simplefin/default
     secretFile    file containing the SimpleFIN Access URL
     journalDir    each account appends to <journalDir>/<name>.journal
     rulesDir      each account is converted with <rulesDir>/<name>.csv.rules
-    accounts      {"<simplefin account id>": "<name>"}
+    accountsFile  JSON file: {"<simplefin account id>": "<name>"}
     startDate     never import anything posted before this date
     lookbackDays  overlap re-fetched before each journal's newest entry
 
@@ -66,7 +66,7 @@ class Config(TypedDict):
     secretFile: str
     journalDir: str
     rulesDir: str
-    accounts: dict[str, str]
+    accountsFile: str
     startDate: str
     lookbackDays: int
 
@@ -77,6 +77,15 @@ class Config(TypedDict):
 def load_config() -> Config:
     with open(os.environ["SIMPLEFIN_CONFIG"]) as f:
         return json.load(f)
+
+
+def load_accounts(path: str) -> dict[str, str]:
+    """SimpleFIN account id -> name. Missing file means no accounts yet."""
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
 
 
 def check_user(expected: str) -> None:
@@ -287,7 +296,7 @@ def import_account(
     return True
 
 
-def fetch_start(config: Config, since: str | None) -> int:
+def fetch_start(config: Config, accounts: dict[str, str], since: str | None) -> int:
     """Timestamp to fetch from.
 
     Without `since`, starts `lookbackDays` before the oldest of the journals'
@@ -301,7 +310,7 @@ def fetch_start(config: Config, since: str | None) -> int:
 
     lookback = timedelta(days=config["lookbackDays"])
     starts: list[date] = []
-    for name in config["accounts"].values():
+    for name in accounts.values():
         latest = latest_date(journal_path(config, name))
         if latest is None:
             return to_timestamp(floor)
@@ -325,9 +334,11 @@ def cmd_accounts(config: Config) -> int:
 
 
 def cmd_fetch(config: Config, since: str | None) -> int:
-    if not config["accounts"]:
+    accounts = load_accounts(config["accountsFile"])
+    if not accounts:
         print(
-            "no accounts configured in services.simplefin.accounts; run 'simplefin-fetch accounts'",
+            f"no accounts in {config['accountsFile']}; run 'simplefin-fetch accounts' "
+            'and add {"<id>": "<name>"} entries',
             file=sys.stderr,
         )
         return 0
@@ -335,7 +346,7 @@ def cmd_fetch(config: Config, since: str | None) -> int:
     lock_journals(Path(config["journalDir"]))
 
     floor = to_timestamp(date.fromisoformat(config["startDate"]))
-    start = fetch_start(config, since)
+    start = fetch_start(config, accounts, since)
 
     data = fetch_accounts(config["secretFile"], **{"start-date": start})
     # still import whatever came back, but fail the run so it gets noticed
@@ -343,7 +354,7 @@ def cmd_fetch(config: Config, since: str | None) -> int:
     by_id = {a["id"]: a for a in data.get("accounts", [])}
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        for account_id, name in config["accounts"].items():
+        for account_id, name in accounts.items():
             account = by_id.get(account_id)
             if account is None:
                 print(

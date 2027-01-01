@@ -22,7 +22,7 @@
             secretFile
             journalDir
             rulesDir
-            accounts
+            accountsFile
             startDate
             lookbackDays
             ;
@@ -68,13 +68,10 @@
           example = "/srv/vault/Ledger/rules";
         };
 
-        accounts = lib.mkOption {
-          type = lib.types.attrsOf lib.types.str;
-          default = { };
-          description = "SimpleFIN account id -> rules file name (without .csv.rules)";
-          example = {
-            "ACT-1234abcd" = "nfcu-checking";
-          };
+        accountsFile = lib.mkOption {
+          type = lib.types.str;
+          description = "JSON file mapping SimpleFIN account id -> name.";
+          example = "/srv/vault/Ledger/simplefin-accounts.json";
         };
 
         startDate = lib.mkOption {
