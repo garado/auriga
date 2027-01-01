@@ -3,3 +3,4 @@ result
 .direnv
 *.hm-backup
 hosts/sisyphus/aurora.nix
+__pycache__
