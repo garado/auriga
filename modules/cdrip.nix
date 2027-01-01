@@ -65,7 +65,11 @@
                 ;;
               --disc)
                 shift
-                disc="$1"
+                disc="${"$"}{1:-}"
+                if ! [[ "$disc" =~ ^[0-9]+$ ]]; then
+                  echo "cdrip: --disc needs a disc number" >&2
+                  exit 1
+                fi
                 shift
                 ;;
               *)
@@ -79,9 +83,9 @@
           if [ "${"$"}{#quality[@]}" -gt 0 ]; then
             abcde_opts+=(-o "$(IFS=,; echo "${"$"}{quality[*]}")")
           fi
-          if [ -n "$disc" ]; then
-            abcde_opts+=(-W "$disc")
-          fi
+          # read by ~/.abcde.conf: sets the DISCNUMBER tag and the "DD-" filename prefix.
+          # (abcde's own -W would renumber tracks as 101, 201, ...)
+          export CDRIP_DISC="$disc"
 
           abcde "${"$"}{abcde_opts[@]}" "${"$"}{args[@]}"
 
@@ -94,6 +98,30 @@
               fi
 
               artistdir="$(${pkgs.coreutils}/bin/dirname "$albumdir")"
+
+              # abcde only tags mp3 compilations (as TPE2=Various); tag all formats consistently
+              if [ "$(${pkgs.coreutils}/bin/basename "$artistdir")" = "Various Artists" ]; then
+                for track in "${"$"}{tracks[@]}"; do
+                  ext="${"$"}{track##*.}"
+                  case "${"$"}{ext,,}" in
+                    flac)
+                      ${pkgs.flac}/bin/metaflac --remove-tag=ALBUMARTIST --remove-tag=COMPILATION \
+                        --set-tag="ALBUMARTIST=Various Artists" --set-tag="COMPILATION=1" "$track"
+                      ;;
+                    ogg|vorbis)
+                      ${pkgs.vorbis-tools}/bin/vorbiscomment -a \
+                        -t "ALBUMARTIST=Various Artists" -t "COMPILATION=1" "$track"
+                      ;;
+                    mp3)
+                      ${pkgs.python3Packages.mutagen}/bin/mid3v2 --TPE2 "Various Artists" --TCMP 1 "$track"
+                      ;;
+                    *)
+                      echo "cdrip: can't tag $ext as a compilation, skipping $(${pkgs.coreutils}/bin/basename "$track")" >&2
+                      ;;
+                  esac
+                done
+              fi
+
               while IFS= read -r -d "" cover; do
                 ${pkgs.coreutils}/bin/cp -n "$cover" "$albumdir"/
               done < <(${pkgs.findutils}/bin/find "$artistdir" -maxdepth 1 -type f -iname 'cover.*' -print0)
@@ -112,7 +140,15 @@
               done
             done < <(${pkgs.findutils}/bin/find "$staging" -mindepth 2 -maxdepth 2 -type d -print0)
 
-            ${pkgs.coreutils}/bin/rm -rf -- "$staging"/*
+            # covers were copied into each album; drop the originals, then empty dirs
+            ${pkgs.findutils}/bin/find "$staging" -mindepth 2 -maxdepth 2 -type f -iname 'cover.*' -delete
+            ${pkgs.findutils}/bin/find "$staging" -mindepth 1 -depth -type d -empty -delete
+
+            if [ -n "$(${pkgs.coreutils}/bin/ls -A "$staging" 2>/dev/null)" ]; then
+              echo "cdrip: these files were not moved and are still in $staging:" >&2
+              ${pkgs.findutils}/bin/find "$staging" -mindepth 1 >&2
+              exit 1
+            fi
           fi
         '')
       ];
@@ -121,7 +157,18 @@
         OUTPUTTYPE=flac
         OUTPUTDIR="${cfg.stagingPath}"
         WAVOUTPUTDIR="${"$"}{OUTPUTDIR}"
-        OUTPUTFORMAT='${"$"}{ARTISTFILE}/${"$"}{ALBUMFILE} YEAROPEN${"$"}{YEAR}YEARCLOSE/${"$"}{TRACKNUM} ${"$"}{TRACKFILE}'
+
+        # cdrip --disc N: tag DISCNUMBER and prefix filenames "NN-" (e.g. 02-01 Track.flac)
+        DISCNUMBER="${"$"}{CDRIP_DISC:-}"
+        DISCPREFIX=""
+        if [ -n "$DISCNUMBER" ]; then
+        	DISCNUMBER="$((10#$DISCNUMBER))"
+        	DISCPREFIX="$(printf %02d "$DISCNUMBER")-"
+        fi
+
+        OUTPUTFORMAT='${"$"}{ARTISTFILE}/${"$"}{ALBUMFILE} YEAROPEN${"$"}{YEAR}YEARCLOSE/${"$"}{DISCPREFIX}${"$"}{TRACKNUM} ${"$"}{TRACKFILE}'
+        # must stay 2 levels deep (<artist>/<album>) so cdrip picks it up
+        VAOUTPUTFORMAT='Various Artists/${"$"}{ALBUMFILE} YEAROPEN${"$"}{YEAR}YEARCLOSE/${"$"}{DISCPREFIX}${"$"}{TRACKNUM} ${"$"}{ARTISTFILE} - ${"$"}{TRACKFILE}'
         PADTRACKS=y
         GETALBUMART=y
         EMBEDALBUMART=y
