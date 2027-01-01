@@ -37,6 +37,7 @@
         rudolfs
         searxng
         silverbullet
+        simplefin
         site-utils-deploy
         sops
         sshd
@@ -97,6 +98,16 @@
       services.site-utils-deploy = {
         enable = true;
         user = "vessel";
+      };
+
+      # daily SimpleFIN -> hledger import
+      services.simplefin = {
+        enable = true;
+        user = "vessel";
+        journalDir = "/srv/vault/Ledger/accounts";
+        rulesDir = "/srv/vault/Ledger/rules";
+        startDate = "2027-01-01";
+        accounts = { };
       };
 
       sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
@@ -231,7 +242,7 @@
       services.thermald.enable = true;
 
       # rtl8822ce wifi drops connection periodically (dpk calibration errors
-      # in dmesg). i pray to god this fixes it
+      # in dmesg). i pray to god this fixes it (UPDATE: IT DID!!!!)
       boot.kernelParams = [ "pcie_aspm=off" ];
       boot.extraModprobeConfig = ''
         options rtw88_core disable_lps_deep=1
