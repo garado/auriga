@@ -52,6 +52,7 @@
           M.base46 = {
             theme = "mountain",
           }
+          M.lsp = { signature = false }
           return M
         '';
 
