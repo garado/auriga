@@ -45,6 +45,7 @@
       home-manager.users.alexis = {
         imports = with config.flake.modules.homeManager; [
           beets
+          blender
           cdrip
           claude
           firefox
